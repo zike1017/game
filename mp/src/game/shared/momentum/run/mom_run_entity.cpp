@@ -238,4 +238,18 @@ void CMomRunEntity::DestroyExplosives()
 
     m_vecExplosives.RemoveAll();
 }
+
+void CMomRunEntity::DestroyGrenades()
+{
+    FOR_EACH_VEC(m_vecExplosives, i)
+    {
+        const auto pExplosive = m_vecExplosives[i];
+        if (pExplosive && (FClassnameIs(pExplosive, "momentum_fraggrenade_quad") || (FClassnameIs(pExplosive, "momentum_concgrenade"))))
+        {
+            pExplosive->Fizzle();
+        }
+    }
+
+    m_vecExplosives.RemoveAll();
+}
 #endif

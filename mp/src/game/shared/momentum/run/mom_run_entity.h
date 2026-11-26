@@ -95,6 +95,7 @@ class CMomRunEntity
     void OnEntityDeleted(CBaseEntity *pEntity) override;
 
     void DestroyExplosives();
+    void DestroyGrenades();
 #else
     virtual float GetCurrentRunTime() = 0;
 #endif

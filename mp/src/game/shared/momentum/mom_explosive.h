@@ -9,7 +9,7 @@
 // 146 is used for both sticky and rocket, though rocket has 121 self damage radius,
 // see RadiusDamage in mom_gamerules for that
 #define MOM_EXPLOSIVE_RADIUS 146.0f
-
+#define MOM_EXPLOSIVE_RADIUS_TFC 134.0f //TFC Rocket value
 class CMomExplosive : public CBaseProjectile
 {
 public:

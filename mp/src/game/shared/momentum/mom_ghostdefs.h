@@ -302,6 +302,19 @@ class DecalPacket : public MomentumPacket
         return pack;
     }
 
+    static DecalPacket PipebombShoot(const Vector &origin, const QAngle &angle, const Vector &velocity)
+    {
+        DecalPacket packet(DECAL_STICKY_SHOOT, origin, angle);
+        packet.data.stickyShoot.velocity = velocity;
+        return packet;
+    }
+
+    static DecalPacket PipebombDet()
+    {
+        DecalPacket pack(DECAL_STICKY_DETONATE, vec3_origin, vec3_angle);
+        return pack;
+    }
+
     static DecalPacket ConcThrow(const Vector &origin, const QAngle &velocity, float fTimer)
     {
         DecalPacket pack(DECAL_CONC, origin, velocity);

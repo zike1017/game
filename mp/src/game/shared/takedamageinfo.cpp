@@ -269,10 +269,10 @@ void CalculateExplosiveDamageForce( CTakeDamageInfo *info, const Vector &vecDir,
 {
 	info->SetDamagePosition( vecForceOrigin );
 
-	float flClampForce = ImpulseScale( 75, 400 );
+	float flClampForce = ImpulseScale( 75, 400 ); //75 * 400 = 30,000
 
 	// Calculate an impulse large enough to push a 75kg man 4 in/sec per point of damage
-	float flForceScale = info->GetBaseDamage() * ImpulseScale( 75, 4 );
+	float flForceScale = info->GetBaseDamage() * ImpulseScale( 75, 4 ); //75 * 4 = 300, 300 * 400 = 120,000, 300 * 250 = 75,000
 
 	if( flForceScale > flClampForce )
 		flForceScale = flClampForce;
@@ -282,6 +282,7 @@ void CalculateExplosiveDamageForce( CTakeDamageInfo *info, const Vector &vecDir,
 	// This simulates features that usually vary from
 	// person-to-person variables such as bodyweight,
 	// which are all identical for characters using the same model.
+
 	flForceScale *= random->RandomFloat( 0.85, 1.15 );
 
 	// Calculate the vector and stuff it into the takedamageinfo

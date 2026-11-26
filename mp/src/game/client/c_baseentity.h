@@ -946,6 +946,7 @@ public:
 	void					PhysicsCheckVelocity( void );
 	void					PhysicsAddHalfGravity( float timestep );
 	void					PhysicsAddGravityMove( Vector &move );
+    void					PhysicsAddGravityMove_TFC(Vector &move);
 
 	virtual unsigned int	PhysicsSolidMaskForEntity( void ) const;
 
@@ -1451,6 +1452,7 @@ public:
 	void PhysicsParent( void );
 	void PhysicsStepRunTimestep( float timestep );
 	void PhysicsToss( void );
+    void PhysicsToss_TFC(void);
 	void PhysicsCustom( void );
 
 	// Simulation in local space of rigid children

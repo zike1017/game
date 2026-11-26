@@ -118,6 +118,8 @@ enum GameMode_t
     GAMEMODE_PARKOUR = 8,
     GAMEMODE_CONC = 9,
     GAMEMODE_DEFRAG = 10,
+    GAMEMODE_QUAD = 11,
+    GAMEMODE_PIPE = 12,
 
     // NOTE NOTE: IF YOU UPDATE THIS, UPDATE MOMENTUM.FGD's "GameTypes" BASECLASS!
     GAMEMODE_COUNT // Should be last
@@ -134,7 +136,9 @@ const char * const g_szGameModes[] = {
     "#MOM_GameType_Ahop",
     "#MOM_GameType_Parkour",
     "#MOM_GameType_Conc",
-    "#MOM_GameType_Defrag"
+    "#MOM_GameType_Defrag",
+    "#MOM_GameType_Quad",
+    "#MOM_GAMEType_Pipe"
 };
 
 // Run Flags

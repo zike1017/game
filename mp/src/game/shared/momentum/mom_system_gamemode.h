@@ -257,6 +257,46 @@ public:
     bool HasCapability(GameModeHUDCapability_t capability) override;
 };
 
+class CGameMode_Quad : public CGameModeBase
+{
+  public:
+    GameMode_t GetType() override { return GAMEMODE_QUAD; }
+    const char *GetStatusString() override { return "Quad Rocket Jumping"; }
+    const char *GetDiscordIcon() override { return "mom_icon_conc"; }
+    const char *GetMapPrefix() override { return "quad_"; }
+    const char *GetGameModeCfg() override { return "quad.cfg"; }
+    float GetViewScale() override { return 1.0f; }
+    bool CanBhop() override { return true; }
+    float GetIntervalPerTick() override { return 0.01f; }
+
+    float GetJumpFactor() override { return 268.6261f; } // sqrt(2 * 800.0f * 45.1f)
+
+    void SetGameModeVars() override;
+    bool PlayerHasAutoBhop() override { return true; }
+    void OnPlayerSpawn(CMomentumPlayer *pPlayer) override;
+    bool WeaponIsAllowed(WeaponID_t weapon) override;
+};
+
+class CGameMode_Pipe : public CGameModeBase
+{
+  public:
+    GameMode_t GetType() override { return GAMEMODE_PIPE; }
+    const char *GetStatusString() override { return "Pipe Jumping"; }
+    const char *GetDiscordIcon() override { return "mom_icon_conc"; }
+    const char *GetMapPrefix() override { return "pipe_"; }
+    const char *GetGameModeCfg() override { return "pipe.cfg"; }
+    float GetViewScale() override { return 1.0f; }
+    bool CanBhop() override { return true; }
+    float GetIntervalPerTick() override { return 0.01f; }
+
+    float GetJumpFactor() override { return 268.6261f; } // sqrt(2 * 800.0f * 45.1f)
+
+    void SetGameModeVars() override;
+    bool PlayerHasAutoBhop() override { return true; }
+    void OnPlayerSpawn(CMomentumPlayer *pPlayer) override;
+    bool WeaponIsAllowed(WeaponID_t weapon) override;
+};
+
 class CGameModeSystem : public CAutoGameSystem
 {
 public:

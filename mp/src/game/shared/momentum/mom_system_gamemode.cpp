@@ -270,6 +270,64 @@ bool CGameMode_Conc::WeaponIsAllowed(WeaponID_t weapon)
     return weapon == WEAPON_CONCGRENADE;
 }
 
+void CGameMode_Quad::SetGameModeVars()
+{
+    CGameModeBase::SetGameModeVars();
+
+    // Quad-specific
+    sv_maxvelocity.SetValue(2000);
+    sv_friction.SetValue(5);
+    sv_airaccelerate.SetValue(10);
+    sv_accelerate.SetValue(14);
+    sv_maxspeed.SetValue(240); //FF value not sure if right
+    sv_stopspeed.SetValue(100);
+    sv_considered_on_ground.SetValue(1);
+    sv_duck_collision_fix.SetValue(false);
+}
+
+void CGameMode_Quad::OnPlayerSpawn(CMomentumPlayer *pPlayer)
+{
+    CGameModeBase::OnPlayerSpawn(pPlayer);
+
+#ifdef GAME_DLL
+    pPlayer->GiveWeapon(WEAPON_ROCKETLAUNCHER);
+#endif
+}
+
+bool CGameMode_Quad::WeaponIsAllowed(WeaponID_t weapon) 
+{ 
+    return weapon == WEAPON_ROCKETLAUNCHER; 
+}
+
+void CGameMode_Pipe::SetGameModeVars()
+{
+    CGameModeBase::SetGameModeVars();
+
+    // Quad-specific
+    sv_maxvelocity.SetValue(2000);
+    sv_friction.SetValue(5);
+    sv_airaccelerate.SetValue(10);
+    sv_accelerate.SetValue(14);
+    sv_maxspeed.SetValue(280); //FF value not sure if right
+    sv_stopspeed.SetValue(100);
+    sv_considered_on_ground.SetValue(1);
+    sv_duck_collision_fix.SetValue(false);
+}
+
+void CGameMode_Pipe::OnPlayerSpawn(CMomentumPlayer *pPlayer)
+{
+    CGameModeBase::OnPlayerSpawn(pPlayer);
+
+#ifdef GAME_DLL
+    pPlayer->GiveWeapon(WEAPON_PIPEBOMBLAUNCHER);
+#endif
+}
+
+bool CGameMode_Pipe::WeaponIsAllowed(WeaponID_t weapon) 
+{ 
+    return weapon == WEAPON_PIPEBOMBLAUNCHER; 
+}
+
 void CGameMode_Tricksurf::SetGameModeVars()
 {
     CGameModeBase::SetGameModeVars();
@@ -404,6 +462,8 @@ CGameModeSystem::CGameModeSystem() : CAutoGameSystem("CGameModeSystem")
     m_vecGameModes.AddToTail(new CGameMode_Parkour);
     m_vecGameModes.AddToTail(new CGameMode_Conc);
     m_vecGameModes.AddToTail(new CGameMode_Defrag);
+    m_vecGameModes.AddToTail(new CGameMode_Quad);
+    m_vecGameModes.AddToTail(new CGameMode_Pipe);
 }
 
 CGameModeSystem::~CGameModeSystem()

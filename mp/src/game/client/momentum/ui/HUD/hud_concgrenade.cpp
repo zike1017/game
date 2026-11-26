@@ -11,6 +11,7 @@
 #include "iclientmode.h"
 
 #include "mom_concgrenade.h"
+
 #include "mom_system_gamemode.h"
 #include "weapon/weapon_mom_concgrenade.h"
 
@@ -141,6 +142,7 @@ void CHudConcEntPanel::Init(CMomConcProjectile *pEntity)
     SetVisible(true);
     ivgui()->AddTickSignal(GetVPanel());
 }
+
 
 void CHudConcEntPanel::OnThink()
 {

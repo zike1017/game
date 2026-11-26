@@ -209,6 +209,9 @@ static MAKE_TOGGLE_CONVAR_C(mom_trail_enable, "0", FCVAR_CLIENTCMD_CAN_EXECUTE |
 #define MOM_DAMAGEFORCESCALE_SELF_ROCKET 5.0f
 
 
+#define MOM_DAMAGEFORCESCALE_SELF_TFC_ROCKET_AIR 7.0f // was 7.25 before offset adjustment
+
+
 
 static CMomentumPlayer *s_pPlayer = nullptr;
 
@@ -2130,14 +2133,20 @@ void CMomentumPlayer::PostThink()
 
 int CMomentumPlayer::OnTakeDamage_Alive(const CTakeDamageInfo &info)
 {
+    if (g_pGameModeSystem->GameModeIs(GAMEMODE_QUAD) || g_pGameModeSystem->GameModeIs(GAMEMODE_PIPE))
+    {
+        return 1;
+    }
+
     CBaseEntity *pAttacker = info.GetAttacker();
     CBaseEntity *pInflictor = info.GetInflictor();
 
-    // Handle taking self damage from rockets, pumpkin bombs and stickies
+    // Handle taking self damage from rockets, pumpkin bombs and stickies and grenades from quad/pipe
     if (pAttacker == GetLocalPlayer() &&
         (FClassnameIs(pInflictor, "momentum_rocket") 
          || FClassnameIs(pInflictor, "momentum_generic_bomb")
-         || FClassnameIs(pInflictor, "momentum_stickybomb")))
+         || FClassnameIs(pInflictor, "momentum_stickybomb")
+         || FClassnameIs(pInflictor, "momentum_fraggrenade_quad")))
     {
         // Grab the vector of the incoming attack.
         // (Pretend that the inflictor is a little lower than it really is, so the body will tend to fly upward a bit).
@@ -2147,6 +2156,7 @@ int CMomentumPlayer::OnTakeDamage_Alive(const CTakeDamageInfo &info)
             vecDir = info.GetInflictor()->WorldSpaceCenter() - Vector(0.0f, 0.0f, 10.0f) - WorldSpaceCenter();
             VectorNormalize(vecDir);
         }
+
 
         // Apply knockback
         ApplyPushFromDamage(info, vecDir);
@@ -2173,13 +2183,13 @@ void CMomentumPlayer::ApplyPushFromDamage(const CTakeDamageInfo &info, Vector &v
 
     float flScale = 0.0f;
 
-    if (FClassnameIs(pInflictor, "momentum_rocket") || FClassnameIs(pInflictor, "momentum_generic_bomb"))
+    if (FClassnameIs(pInflictor, "momentum_rocket") || FClassnameIs(pInflictor, "momentum_generic_bomb")) //Does TFC do this differently?
     {
         if (GetFlags() & FL_ONGROUND)
         {
             flScale = MOM_DAMAGEFORCESCALE_SELF_ROCKET;
         }
-        else
+        else 
         {
             flScale = MOM_DAMAGEFORCESCALE_SELF_ROCKET_AIR;
 
@@ -2197,7 +2207,7 @@ void CMomentumPlayer::ApplyPushFromDamage(const CTakeDamageInfo &info, Vector &v
     }
 
     // Scale force if we're ducked
-    if (GetFlags() & FL_DUCKING)
+    if (GetFlags() & FL_DUCKING && !(g_pGameModeSystem->GameModeIs(GAMEMODE_QUAD)) && !(g_pGameModeSystem->GameModeIs(GAMEMODE_PIPE))) // Crouching does not affect TFC force!
     {
         // TF2 crouching collision box height used to be 55 units,
         // before it was changed to 62, the old height is still used
@@ -2207,6 +2217,10 @@ void CMomentumPlayer::ApplyPushFromDamage(const CTakeDamageInfo &info, Vector &v
 
     // Clamp force to 1000.0f
     float force = Min(info.GetDamage() * flScale, 1000.0f);
+    //float force = 0.0f;
+
+    force = Min(info.GetDamage() * flScale, 1000.0f);
+
     Vector vecForce = -vecDir * force;
     ApplyAbsVelocityImpulse(vecForce);
 

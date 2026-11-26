@@ -8,11 +8,11 @@ if (-NOT ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdent
 $ErrorActionPreference= 'silentlycontinue'
 # This is the path to your steamworks dev folder (depo). This should be the folder with hl2.exe inside of it.
 # Your local momentum folder will be sym linked INSIDE this folder as momentum
-$path = "E:\Steamworks\dev\Momentum"
+$path = "H:\mmod_goldsrc\MomentumDev"
 
 # Boot arguments
 $hl2exe = Join-Path $path hl2.exe 
-$hl2args = "-game momentum -window -w 1600 -h 900 -novid +developer 2 -console -mapping"
+$hl2args = "-game momentum -window -w 1920 -h 1080 -novid +developer 2 -console -mapping +sv_cheats 1"
 
 $momentum_sym = Join-Path $path momentum # Writing as (steamworks path)/momentum
 $bin_sym = Join-Path $path bin

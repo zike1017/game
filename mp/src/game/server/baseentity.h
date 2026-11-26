@@ -1557,6 +1557,7 @@ private:
 	void					PhysicsNoclip( void );
 	void					PhysicsStepRunTimestep( float timestep );
 	void					PhysicsToss( void );
+    void					PhysicsToss_TFC(void);
 	void					PhysicsCustom( void );
 	void					PerformPush( float movetime );
 
@@ -1585,6 +1586,7 @@ private:
 	void					PhysicsCheckVelocity( void );
 	void					PhysicsAddHalfGravity( float timestep );
 	void					PhysicsAddGravityMove( Vector &move );
+    void					PhysicsAddGravityMove_TFC(Vector &move);
 
 	void					CalcAbsoluteVelocity();
 	void					CalcAbsoluteAngularVelocity();

@@ -6,7 +6,7 @@
 #define WEAPON_PRINTNAME_MISSING "!!! Missing printname on weapon"
 
 #define MOM_WEAPON_STICKYBOMB_COUNT 3
-
+#define MOM_WEAPON_PIPEBOMB_COUNT 8
 enum WeaponID_t
 {
     WEAPON_NONE = 0,
@@ -20,6 +20,7 @@ enum WeaponID_t
     WEAPON_KNIFE,
     WEAPON_ROCKETLAUNCHER,
     WEAPON_STICKYLAUNCHER,
+    WEAPON_PIPEBOMBLAUNCHER,
 
     WEAPON_MAX, // number of weapons weapon index
 
@@ -38,7 +39,8 @@ static const char *const g_szWeaponNames[WEAPON_MAX] =
     "weapon_momentum_concgrenade",
     "weapon_knife",
     "weapon_momentum_rocketlauncher",
-    "weapon_momentum_stickylauncher"
+    "weapon_momentum_stickylauncher",
+    "weapon_momentum_pipebomblauncher"
 };
 
 enum WeaponHudResource_t

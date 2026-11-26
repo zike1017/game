@@ -47,7 +47,6 @@ class CMomentumGameRules : public CSingleplayRules
 
     void RadiusDamage(const CTakeDamageInfo& info, const Vector& vecSrc, float flRadius, int iClassIgnore, CBaseEntity* pEntityIgnore) OVERRIDE;
     void ApplyRadiusDamage(CBaseEntity *pEntity, const CTakeDamageInfo &info, const Vector &vecSrc, float flRadius, float falloff);
-
     // Whitelist checking
     void RunPointServerCommandWhitelisted(const char* pCmd);
     void RunPointClientCommandWhitelisted(edict_t* pClient, const char *pCmd);

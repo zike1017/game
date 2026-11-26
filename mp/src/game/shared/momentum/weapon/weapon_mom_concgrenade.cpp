@@ -13,9 +13,7 @@
 #include "tier0/memdbgon.h"
 
 // Minimum time the grenade needs to be cooked for before it can be thrown
-#define CONC_THROW_DELAY 0.8f
-#define CONC_THROWSPEED 660.0f
-#define CONC_SPAWN_ANG_X 18.5f
+#define CONC_THROW_DELAY 0.7f
 
 #define CONC_SOUND_TIMER "timer"
 
@@ -165,24 +163,20 @@ void CMomentumConcGrenade::ThrowGrenade(float flTimer)
     Vector vecVelocity;
     if (flTimer > 0.0f)
     {
-        Vector vecForward;
-        QAngle angAngles;
-
-        pOwner->EyeVectors(&vecForward);
-        VectorAngles(vecForward, angAngles);
-        angAngles.x -= CONC_SPAWN_ANG_X;
-
-        AngleVectors(angAngles, &vecVelocity);
-        VectorNormalize(vecVelocity);
-
-        vecVelocity *= CONC_THROWSPEED;
+        //TFC style throw setup, ever so slightly different than FF's implementation
+        const QAngle angPlayer = pOwner->EyeAngles();
+        Vector vecForward, vecRight, vecUp;
+        AngleVectors(angPlayer, &vecForward, &vecRight, &vecUp);
+        Vector vecSrc = pOwner->Weapon_ShootPosition(); //AbsOrigin + View Offset
+        vecSrc += vecForward + vecRight + vecUp;
+        vecVelocity = (vecForward * 600.0f) + (vecUp * 200.0f);
     }
     else
     {
         vecVelocity.Init();
     }
 
-    const auto &vecSrc = pOwner->WorldSpaceCenter(); // Thrown from the waist
+    const auto &vecSrc = pOwner->WorldSpaceCenter() + Vector (0.0f, 0.0f, 0.0f); // Centered, clears a 41 unit tall block
 
     // Online uses angles, but we're packing 3 floats so whatever
     QAngle vecThrowOnline(vecVelocity.x, vecVelocity.y, vecVelocity.z);

@@ -42,10 +42,16 @@ class CMomConcProjectile : public CMomExplosive
     void AffectEntitiesInRadius();
 
     void Destroy() override;
-
-    float GetGrenadeGravity() { return 0.8f; }
-    float GetGrenadeFriction() { return 0.3f; }
-    float GetGrenadeElasticity() { return 0.6f; }
+    
+    //default MMod Value was 0.8, Corresponds to HL1's entity specific gravity: pGrenade->pev->gravity = 0.5; Conc is 0.81 
+    float GetGrenadeGravity() { return 0.81f; } // 0.75 gives TFC behavior with current gravity implementation THROW DELAY THROW DELAY THROW DELAY
+    float GetGrenadeFriction() { return 0.6f; } //default MMod Value was 0.3, Corresponds to HL1's final velocity multiplier CGrenade::BounceTouch: pev->velocity *= 0.8; //FF uses 0.7 Honestly not too much difference between the two
+    float GetGrenadeElasticity() { return 0.6f; } //default MMod Value was 0.6, Corresponds to HL1's entity specific friction: pGrenade->pev->friction = 0.6;
+                                                  //Only used in backoff/overbounce calculation which is identical for HL1 and MMod, 
+    //float GetGrenadeElasticity() { return 0.56f; }
+ 
+    float GetVerticalSpeedThreshold() { return 6.48f; } //pmove->velocity[2] < pmove->movevars->gravity * pmove->frametime which is 800 * 0.01 * Conc's Gravity Multiplier
+                                                       
     float GetGrenadeRadius() { return 280.0f; }
 
     void WaterCheck();
@@ -59,6 +65,7 @@ class CMomConcProjectile : public CMomExplosive
 
   private:
     void ResolveFlyCollisionCustom(trace_t &trace, Vector &vecVelocity) override;
+
 
     bool m_bIsHandheld;
     bool m_bHitwater;

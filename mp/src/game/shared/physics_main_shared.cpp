@@ -1284,39 +1284,40 @@ void CBaseEntity::PhysicsCheckVelocity( void )
 	}
 }
 
-
 //-----------------------------------------------------------------------------
 // Purpose: Applies gravity to falling objects
 //-----------------------------------------------------------------------------
-void CBaseEntity::PhysicsAddGravityMove( Vector &move )
+void CBaseEntity::PhysicsAddGravityMove(Vector &move)
 {
-	Vector vecAbsVelocity = GetAbsVelocity();
+    Vector vecAbsVelocity = GetAbsVelocity();
 
-	move.x = (vecAbsVelocity.x + GetBaseVelocity().x ) * gpGlobals->frametime;
-	move.y = (vecAbsVelocity.y + GetBaseVelocity().y ) * gpGlobals->frametime;
+    move.x = (vecAbsVelocity.x + GetBaseVelocity().x) * gpGlobals->frametime;
+    move.y = (vecAbsVelocity.y + GetBaseVelocity().y) * gpGlobals->frametime;
 
-	if ( GetFlags() & FL_ONGROUND )
-	{
-		move.z = GetBaseVelocity().z * gpGlobals->frametime;
-		return;
-	}
 
-	// linear acceleration due to gravity
-	float newZVelocity = vecAbsVelocity.z - GetActualGravity( this ) * gpGlobals->frametime;
-
-	move.z = ((vecAbsVelocity.z + newZVelocity) / 2.0 + GetBaseVelocity().z ) * gpGlobals->frametime;
-
-	Vector vecBaseVelocity = GetBaseVelocity();
-	vecBaseVelocity.z = 0.0f;
-	SetBaseVelocity( vecBaseVelocity );
+    if (GetFlags() & FL_ONGROUND) // concs are never getting in here
+    {
+        Warning(" Gravity thing\n");
+        move.z = GetBaseVelocity().z * gpGlobals->frametime; 
+        return;
+    }
 	
-	vecAbsVelocity.z = newZVelocity;
-	SetAbsVelocity( vecAbsVelocity );
 
-	// Bound velocity
-	PhysicsCheckVelocity();
+    // linear acceleration due to gravity
+    float newZVelocity = vecAbsVelocity.z - GetActualGravity(this) * gpGlobals->frametime; 
+
+    move.z = ((vecAbsVelocity.z + newZVelocity) / 2.0 + GetBaseVelocity().z) * gpGlobals->frametime; // this is handling gravity speedloss
+
+    Vector vecBaseVelocity = GetBaseVelocity();
+    vecBaseVelocity.z = 0.0f;
+    SetBaseVelocity(vecBaseVelocity);
+
+    vecAbsVelocity.z = newZVelocity;
+    SetAbsVelocity(vecAbsVelocity);
+
+    // Bound velocity
+    PhysicsCheckVelocity();
 }
-
 
 #define	STOP_EPSILON	0.1
 //-----------------------------------------------------------------------------
@@ -1326,6 +1327,8 @@ void CBaseEntity::PhysicsAddGravityMove( Vector &move )
 //			out - 
 //			overbounce - 
 // Output : int
+// 
+// Note: Identical to HL1 PM_ClipVelocity
 //-----------------------------------------------------------------------------
 int CBaseEntity::PhysicsClipVelocity( const Vector& in, const Vector& normal, Vector& out, float overbounce )
 {
@@ -1347,13 +1350,16 @@ int CBaseEntity::PhysicsClipVelocity( const Vector& in, const Vector& normal, Ve
 		blocked |= 2;		// step
 	}
 	
+	// Determine how far along plane to slide based on incoming direction.
+    // Scale by overbounce factor.
 	backoff = DotProduct (in, normal) * overbounce;
 
 	for ( i=0 ; i<3 ; i++ )
 	{
 		change = normal[i]*backoff;
 		out[i] = in[i] - change;
-		if (out[i] > -STOP_EPSILON && out[i] < STOP_EPSILON)
+        // If out velocity is too small, zero it out.
+		if (out[i] > -STOP_EPSILON && out[i] < STOP_EPSILON) //
 		{
 			out[i] = 0;
 		}
@@ -1429,7 +1435,7 @@ void CBaseEntity::ResolveFlyCollisionBounce( trace_t &trace, Vector &vecVelocity
 			float flScale = vecDelta.Dot( vecBaseDir );
 
 			VectorScale( vecAbsVelocity, ( 1.0f - trace.fraction ) * gpGlobals->frametime, vecVelocity ); 
-			VectorMA( vecVelocity, ( 1.0f - trace.fraction ) * gpGlobals->frametime, GetBaseVelocity() * flScale, vecVelocity );
+			VectorMA( vecVelocity, ( 1.0f - trace.fraction ) * gpGlobals->frametime, GetBaseVelocity() * flScale, vecVelocity ); //start, scale, direction, destination
 			PhysicsPushEntity( vecVelocity, &trace );
 		}
 	}
@@ -1558,7 +1564,13 @@ void CBaseEntity::PerformFlyCollisionResolution( trace_t &trace, Vector &move )
 			ResolveFlyCollisionBounce( trace, move );
 			break;
 		}
-
+	
+	case MOVECOLLIDE_TFC_BOUNCE:
+        {
+            // ResolveTFCBouncePhysics(trace, move);
+            break;
+        }
+	
 	case MOVECOLLIDE_FLY_SLIDE:
 	case MOVECOLLIDE_DEFAULT:
 	// NOTE: The default fly collision state is the same as a slide (for backward compatibility).
@@ -1633,6 +1645,96 @@ void CBaseEntity::SimulateAngles( float flFrameTime )
 //-----------------------------------------------------------------------------
 // Purpose: Toss, bounce, and fly movement.  When onground, do nothing.
 //-----------------------------------------------------------------------------
+//void CBaseEntity::PhysicsToss( void )
+//{
+//	trace_t	trace;
+//	Vector	move;
+//
+//	PhysicsCheckWater();
+//
+//	// regular thinking
+//	if ( !PhysicsRunThink() )
+//		return;
+//
+//	// Moving upward, off the ground, or  resting on a client/monster, remove FL_ONGROUND
+//	if ( GetAbsVelocity()[2] > 0 || !GetGroundEntity() || !GetGroundEntity()->IsStandable() )
+//	{
+//		SetGroundEntity( NULL );
+//	}
+//
+//	// Check to see if entity is on the ground at rest
+//	if ( GetFlags() & FL_ONGROUND )
+//	{
+//		if ( VectorCompare( GetAbsVelocity(), vec3_origin ) )
+//		{
+//			// Clear rotation if not moving (even if on a conveyor)
+//			SetLocalAngularVelocity( vec3_angle );
+//			if ( VectorCompare( GetBaseVelocity(), vec3_origin ) )
+//				return;
+//		}
+//	}
+//
+//	PhysicsCheckVelocity();
+//
+//	// add gravity
+//	if ( GetMoveType() == MOVETYPE_FLYGRAVITY && !(GetFlags() & FL_FLY) )
+//	{
+//		PhysicsAddGravityMove( move );
+//        PhysicsCheckVelocity();
+//	}
+//	else
+//	{
+//		// Base velocity is not properly accounted for since this entity will move again after the bounce without
+//		// taking it into account
+//		Vector vecAbsVelocity = GetAbsVelocity();
+//		vecAbsVelocity += GetBaseVelocity();
+//		VectorScale(vecAbsVelocity, gpGlobals->frametime, move);
+//		PhysicsCheckVelocity( );
+//	}
+//
+//	// move angles
+//	SimulateAngles( gpGlobals->frametime );
+//
+//	// move origin
+//	PhysicsPushEntity( move, &trace );
+//
+//#if !defined( CLIENT_DLL )
+//	if ( VPhysicsGetObject() )
+//	{
+//		VPhysicsGetObject()->UpdateShadow( GetAbsOrigin(), vec3_angle, true, gpGlobals->frametime );
+//	}
+//#endif
+//
+//	PhysicsCheckVelocity();
+//
+//	if (trace.allsolid )
+//	{	
+//		// entity is trapped in another solid
+//		// UNDONE: does this entity needs to be removed?
+//		SetAbsVelocity(vec3_origin);
+//		SetLocalAngularVelocity(vec3_angle);
+//		return;
+//	}
+//	
+//#if !defined( CLIENT_DLL )
+//	if (IsEdictFree())
+//		return;
+//#endif
+//
+//	if (trace.fraction != 1.0f)
+//	{
+//		PerformFlyCollisionResolution( trace, move );
+//	}
+//	
+//
+//
+//	// check for in water
+//	PhysicsCheckWaterTransition();
+//} //physics toss unmodified copy
+
+//-----------------------------------------------------------------------------
+// Purpose: Zike modified PhysicsToss, This is TFC behavior
+//-----------------------------------------------------------------------------
 void CBaseEntity::PhysicsToss( void )
 {
 	trace_t	trace;
@@ -1648,6 +1750,7 @@ void CBaseEntity::PhysicsToss( void )
 	if ( GetAbsVelocity()[2] > 0 || !GetGroundEntity() || !GetGroundEntity()->IsStandable() )
 	{
 		SetGroundEntity( NULL );
+        RemoveFlag(FL_ONGROUND); //Do you need this too?
 	}
 
 	// Check to see if entity is on the ground at rest
@@ -1662,28 +1765,71 @@ void CBaseEntity::PhysicsToss( void )
 		}
 	}
 
+	PhysicsPushEntity(move, &trace); // Need to set FL_ONGROUND with this trace for the conditional in Gravity function
+
+	//Warning("Z Vel = %6.3f\n", GetAbsVelocity().z);
+
+
+	//trace_t tr;
+
+ //   UTIL_TraceLine(GetAbsOrigin(), GetAbsOrigin() - Vector(0, 0, 8), MASK_SOLID, this, COLLISION_GROUP_PROJECTILE, &tr);
+
+ //   Warning("Tr.plane.normal Z = %6.3f\n", tr.plane.normal[2]);
+	//if (GetAbsVelocity().z < 6.48f && tr.plane.normal[2] > 0.7f && tr.fraction != 1)
+ //   {
+ //       Warning("Ground FLag\n");
+ //       AddFlag(FL_ONGROUND);
+ //   }
+
+
+
 	PhysicsCheckVelocity();
 
+	//============================================================================ The above logic matches GoldSrc, but who knows if those functions actually work
 	// add gravity
 	if ( GetMoveType() == MOVETYPE_FLYGRAVITY && !(GetFlags() & FL_FLY) )
 	{
-		PhysicsAddGravityMove( move );
+
+		//PhysicsAddGravityMove( move ); //This is junk let's try rewriting
+		Vector vecGravityCalcVelocity = GetAbsVelocity(); //GoldSrc does not use a separate variable but directly modifies the velocity, Does that matter??
+		Vector vecGravityCalcBaseVelocity = GetBaseVelocity();
+		
+		vecGravityCalcVelocity.z -= GetActualGravity(this) * gpGlobals->frametime;
+		
+		vecGravityCalcVelocity.z += GetBaseVelocity().z * gpGlobals->frametime;
+		
+		vecGravityCalcBaseVelocity.z = 0.0f;
+		SetBaseVelocity(vecGravityCalcBaseVelocity);
+		SetAbsVelocity(vecGravityCalcVelocity);
+
+        PhysicsCheckVelocity();
 	}
-	else
+	else //ignore this for GoldSrc
 	{
-		// Base velocity is not properly accounted for since this entity will move again after the bounce without
-		// taking it into account
-		Vector vecAbsVelocity = GetAbsVelocity();
-		vecAbsVelocity += GetBaseVelocity();
-		VectorScale(vecAbsVelocity, gpGlobals->frametime, move);
-		PhysicsCheckVelocity( );
+		//Base velocity is not properly accounted for since this entity will move again after the bounce without
+		//taking it into account
+		//Vector vecAbsVelocity = GetAbsVelocity();
+		//vecAbsVelocity += GetBaseVelocity();
+		//VectorScale(vecAbsVelocity, gpGlobals->frametime, move);
+		//PhysicsCheckVelocity( );
 	}
 
 	// move angles
-	SimulateAngles( gpGlobals->frametime );
+	SimulateAngles( gpGlobals->frametime ); //same as GoldSrc? 
+
+	Vector vecGamingVelocity = vec3_origin;
+	VectorAdd(GetAbsVelocity(), GetBaseVelocity(), vecGamingVelocity);
+	SetAbsVelocity(vecGamingVelocity);
+	VectorScale(vecGamingVelocity, gpGlobals->frametime, move);
+	VectorSubtract(vecGamingVelocity, GetBaseVelocity(), vecGamingVelocity);
+	SetAbsVelocity(vecGamingVelocity);
+
+	PhysicsCheckVelocity();
+
 
 	// move origin
-	PhysicsPushEntity( move, &trace );
+	PhysicsPushEntity( move, &trace ); //this is unreasonable to modify, either skip or use as is
+
 
 #if !defined( CLIENT_DLL )
 	if ( VPhysicsGetObject() )
@@ -1708,15 +1854,131 @@ void CBaseEntity::PhysicsToss( void )
 		return;
 #endif
 
-	if (trace.fraction != 1.0f)
+	//if (trace.fraction != 1.0f)
+	//{
+	//	PerformFlyCollisionResolution( trace, move );
+	//}
+	//// check for in water
+	//PhysicsCheckWaterTransition();
+
+	if (trace.fraction == 1.0f)
 	{
-		PerformFlyCollisionResolution( trace, move );
+        PhysicsCheckWaterTransition();
+        return;
 	}
-	
-	// check for in water
-	PhysicsCheckWaterTransition();
+
+	PerformFlyCollisionResolution(trace, move);
 }
 
+//-----------------------------------------------------------------------------
+// Purpose: Zike modified PhysicsToss, This is TFC behavior
+//-----------------------------------------------------------------------------
+void CBaseEntity::PhysicsToss_TFC( void ) //Not actually setup to call this yet November 2026
+{
+	trace_t	trace;
+	Vector	move;
+
+	PhysicsCheckWater();
+
+	// regular thinking
+	if ( !PhysicsRunThink() )
+		return;
+
+	// Moving upward, off the ground, or  resting on a client/monster, remove FL_ONGROUND
+	if ( GetAbsVelocity()[2] > 0 || !GetGroundEntity() || !GetGroundEntity()->IsStandable() )
+	{
+		SetGroundEntity( NULL );
+        RemoveFlag(FL_ONGROUND); //Do you need this too?
+	}
+
+	// Check to see if entity is on the ground at rest
+	if ( GetFlags() & FL_ONGROUND )
+	{
+		if ( VectorCompare( GetAbsVelocity(), vec3_origin ) )
+		{
+			// Clear rotation if not moving (even if on a conveyor)
+			SetLocalAngularVelocity( vec3_angle );
+			if ( VectorCompare( GetBaseVelocity(), vec3_origin ) )
+				return;
+		}
+	}
+
+	PhysicsPushEntity(move, &trace); // Need to set FL_ONGROUND with this trace for the conditional in Gravity function
+
+	PhysicsCheckVelocity();
+
+	// add gravity
+	if ( GetMoveType() == MOVETYPE_FLYGRAVITY && !(GetFlags() & FL_FLY) )
+	{
+
+		//PhysicsAddGravityMove( move ); //This is junk let's try rewriting
+		Vector vecGravityCalcVelocity = GetAbsVelocity(); //GoldSrc does not use a separate variable but directly modifies the velocity, Does that matter??
+		Vector vecGravityCalcBaseVelocity = GetBaseVelocity();
+		
+		vecGravityCalcVelocity.z -= GetActualGravity(this) * gpGlobals->frametime;
+		
+		vecGravityCalcVelocity.z += GetBaseVelocity().z * gpGlobals->frametime;
+		
+		vecGravityCalcBaseVelocity.z = 0.0f;
+		SetBaseVelocity(vecGravityCalcBaseVelocity);
+		SetAbsVelocity(vecGravityCalcVelocity);
+
+        PhysicsCheckVelocity();
+	}
+
+	// move angles
+	SimulateAngles( gpGlobals->frametime ); //same as GoldSrc? 
+
+	Vector vecGamingVelocity = vec3_origin;
+	VectorAdd(GetAbsVelocity(), GetBaseVelocity(), vecGamingVelocity);
+	SetAbsVelocity(vecGamingVelocity);
+	VectorScale(vecGamingVelocity, gpGlobals->frametime, move);
+	VectorSubtract(vecGamingVelocity, GetBaseVelocity(), vecGamingVelocity);
+	SetAbsVelocity(vecGamingVelocity);
+
+	PhysicsCheckVelocity();
+
+	PhysicsPushEntity( move, &trace ); //this is unreasonable to modify, either skip or use as is
+
+	// probably don't need this thing below
+#if !defined( CLIENT_DLL )
+	if ( VPhysicsGetObject() )
+	{
+		VPhysicsGetObject()->UpdateShadow( GetAbsOrigin(), vec3_angle, true, gpGlobals->frametime );
+	}
+#endif
+
+	PhysicsCheckVelocity();
+
+	if (trace.allsolid )
+	{	
+		// entity is trapped in another solid
+		// UNDONE: does this entity needs to be removed?
+		SetAbsVelocity(vec3_origin);
+		SetLocalAngularVelocity(vec3_angle);
+		return;
+	}
+	
+#if !defined( CLIENT_DLL )
+	if (IsEdictFree())
+		return;
+#endif
+
+	//if (trace.fraction != 1.0f)
+	//{
+	//	PerformFlyCollisionResolution( trace, move );
+	//}
+	//// check for in water
+	//PhysicsCheckWaterTransition();
+
+	if (trace.fraction == 1.0f)
+	{
+        PhysicsCheckWaterTransition();
+        return;
+	}
+
+	PerformFlyCollisionResolution(trace, move);
+}
 
 //-----------------------------------------------------------------------------
 // Simulation in local space of rigid children
@@ -1879,8 +2141,15 @@ void CBaseEntity::PhysicsSimulate( void )
 		{
 			VPROF( "CBaseEntity::PhysicsSimulate-MOVETYPE_FLY" );
 			PhysicsToss();
+            //PhysicsToss_TFC();
 		}
 		break;
+
+	case MOVETYPE_TFC_GRENADE:
+        {
+			PhysicsToss_TFC();
+        }
+        break;
 
 	case MOVETYPE_CUSTOM:
 		{

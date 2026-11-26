@@ -20,11 +20,13 @@ class CMomRocket : public CMomExplosive
 
 #else
     float GetDamageAmount() override;
+    float GetTFCRocketRadius() { return 102.0f; }
     void Destroy() override;
     void PlayFizzleSound() override;
 
     void RocketTouch(CBaseEntity *pOther);
     void Explode(trace_t *pTrace, CBaseEntity *pOther);
+    void TFCKnockbackFromDamage(const CTakeDamageInfo &info, float flBaseDamagefloat, float flRadius, trace_t *pTrace, bool bIsHHFrag);
 
     static CMomRocket *EmitRocket(const Vector &vecOrigin, const QAngle &vecAngles, CBaseEntity *pOwner);
 

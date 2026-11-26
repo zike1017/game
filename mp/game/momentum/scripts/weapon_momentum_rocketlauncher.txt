@@ -31,6 +31,9 @@ WeaponData
         "single_shot"       "Weapon_RL.Single"
         "explosion"         "Weapon_RL.Explosion"
         "RocketTrail"       "Rocket.Trail"
+        "FragBounce"        "ConcussionGrenade.Bounce"
+        "FragExplode"       "ConcussionGrenade.Explode"
+        "FragTimer"         "ConcussionGrenade.Timer"
     }
 
     // Weapon particles

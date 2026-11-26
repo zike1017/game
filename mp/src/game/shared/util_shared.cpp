@@ -690,7 +690,7 @@ void UTIL_ClipTraceToPlayers( const Vector& vecAbsStart, const Vector& vecAbsEnd
 	Ray_t ray;
 	float smallestFraction = tr->fraction;
 	const float maxRange = 60.0f;
-
+    
 	ray.Init( vecAbsStart, vecAbsEnd );
 
 	for ( int k = 1; k <= gpGlobals->maxClients; ++k )
@@ -704,14 +704,14 @@ void UTIL_ClipTraceToPlayers( const Vector& vecAbsStart, const Vector& vecAbsEnd
 		if ( player->IsDormant() )
 			continue;
 #endif // CLIENT_DLL
-
+        
 		if ( filter && filter->ShouldHitEntity( player, mask ) == false )
 			continue;
-
+        
 		float range = DistanceToRay( player->WorldSpaceCenter(), vecAbsStart, vecAbsEnd );
 		if ( range < 0.0f || range > maxRange )
 			continue;
-
+        
 		enginetrace->ClipRayToEntity( ray, mask|CONTENTS_HITBOX, player, &playerTrace );
 		if ( playerTrace.fraction < smallestFraction )
 		{

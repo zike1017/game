@@ -195,6 +195,7 @@ enum MoveType_t
 	MOVETYPE_NOCLIP,			// No gravity, no collisions, still do velocity/avelocity
 	MOVETYPE_LADDER,			// Used by players only when going onto a ladder
 	MOVETYPE_OBSERVER,			// Observer movement, depends on player's observer mode
+	MOVETYPE_TFC_GRENADE,		// Mimics TFC's grenade bounce physics
 	MOVETYPE_CUSTOM,			// Allows the entity to describe its own physics
 
 	// should always be defined as the last item in the list
@@ -212,11 +213,12 @@ enum MoveCollide_t
 	MOVECOLLIDE_FLY_BOUNCE,	// bounces, reflects, based on elasticity of surface and object - applies friction (adjust velocity)
 	MOVECOLLIDE_FLY_CUSTOM,	// Touch() will modify the velocity however it likes
 	MOVECOLLIDE_FLY_SLIDE,  // slides along surfaces (no bounce) - applies friction (adjusts velocity)
+	MOVECOLLIDE_TFC_BOUNCE, // GoldSrc based grenade physics
 
 	MOVECOLLIDE_COUNT,		// Number of different movecollides
 
 	// When adding new movecollide types, make sure this is correct
-	MOVECOLLIDE_MAX_BITS = 3
+	MOVECOLLIDE_MAX_BITS = 4
 };
 
 // edict->solid values

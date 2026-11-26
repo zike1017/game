@@ -93,12 +93,40 @@ static CViewVectors g_ViewVectorsConc(Vector(0, 0, 64),      // eye position
 
                                       Vector(-16, -16, 0),   // duck hull min
                                       Vector(16, 16, 36),    // duck hull max
-                                      Vector(0, 0, 24),      // duck view
+                                      Vector(0, 0, 30),      // duck view was 24 but azul told me 30
 
                                       Vector(-10, -10, -10), // observer hull min
                                       Vector(10, 10, 10),    // observer hull max
 
                                       Vector(0, 0, 14)       // dead view height
+);
+
+static CViewVectors g_ViewVectorsQuad(Vector(0, 0, 64),    // eye position
+                                      Vector(-16, -16, 0), // hull min
+                                      Vector(16, 16, 72),  // hull max
+
+                                      Vector(-16, -16, 0), // duck hull min
+                                      Vector(16, 16, 36),  // duck hull max
+                                      Vector(0, 0, 30),    // duck view was 24 but azul told me 30
+
+                                      Vector(-10, -10, -10), // observer hull min
+                                      Vector(10, 10, 10),    // observer hull max
+
+                                      Vector(0, 0, 14) // dead view height
+);
+
+static CViewVectors g_ViewVectorsPipe(Vector(0, 0, 64),    // eye position
+                                      Vector(-16, -16, 0), // hull min
+                                      Vector(16, 16, 72),  // hull max
+
+                                      Vector(-16, -16, 0), // duck hull min
+                                      Vector(16, 16, 36),  // duck hull max
+                                      Vector(0, 0, 30),    // duck view was 24 but azul told me 30
+
+                                      Vector(-10, -10, -10), // observer hull min
+                                      Vector(10, 10, 10),    // observer hull max
+
+                                      Vector(0, 0, 14) // dead view height
 );
 
 const CViewVectors *CMomentumGameRules::GetViewVectors() const
@@ -108,6 +136,12 @@ const CViewVectors *CMomentumGameRules::GetViewVectors() const
 
     if(g_pGameModeSystem->GameModeIs(GAMEMODE_CONC))
         return &g_ViewVectorsConc;
+
+    if (g_pGameModeSystem->GameModeIs(GAMEMODE_QUAD))
+        return &g_ViewVectorsQuad;
+
+    if (g_pGameModeSystem->GameModeIs(GAMEMODE_PIPE))
+        return &g_ViewVectorsPipe;
 
     if (g_pGameModeSystem->GameModeIs(GAMEMODE_AHOP))
         return &g_ViewVectorsAhop;
@@ -384,7 +418,8 @@ bool CMomentumGameRules::AllowDamage(CBaseEntity *pVictim, const CTakeDamageInfo
     if (pVictim == info.GetAttacker() && (FClassnameIs(info.GetInflictor(), "momentum_rocket") ||
                                           FClassnameIs(info.GetInflictor(), "momentum_generic_bomb") ||
                                           FClassnameIs(info.GetInflictor(), "momentum_stickybomb") ||
-                                          FClassnameIs(info.GetInflictor(), "momentum_concgrenade")))
+                                          FClassnameIs(info.GetInflictor(), "momentum_concgrenade") ||
+                                          FClassnameIs(info.GetInflictor(), "momentum_fraggrenade_quad")))
         return true;
 
     return !pVictim->IsPlayer();
@@ -392,14 +427,22 @@ bool CMomentumGameRules::AllowDamage(CBaseEntity *pVictim, const CTakeDamageInfo
 
 void CMomentumGameRules::RadiusDamage(const CTakeDamageInfo &info, const Vector &vecSrc, float flRadius, int iClassIgnore, CBaseEntity *pEntityIgnore)
 {
+    //TFC knockback handled separately in its own function, but weapon's still have a damage value that is
+    //used in said function. Also saw weapon damage is important for ghost related reasons but wasn't really sure
+    //This could always be removed and TFC weapons can just not actually use GetDamageAmount()
+    if (g_pGameModeSystem->GameModeIs(GAMEMODE_QUAD) || g_pGameModeSystem->GameModeIs(GAMEMODE_PIPE))
+    {
+        return;
+    }
+
     CBaseEntity *pEntity = nullptr;
     CBaseEntity *pAttacker = info.GetAttacker();
 
-    float flFalloff = 0.5f;
+    float flFalloff = 0.5f; 
 
     const auto initialRadiusSqr = flRadius * flRadius;
     // iterate on all entities in the vicinity.
-    for (CEntitySphereQuery sphere(vecSrc, flRadius); (pEntity = sphere.GetCurrentEntity()) != nullptr; sphere.NextEntity())
+    for (CEntitySphereQuery sphere(vecSrc, flRadius); (pEntity = sphere.GetCurrentEntity()) != nullptr; sphere.NextEntity()) //checks in a sphere from Damage Source origin to flRadius
     {
         if (pEntity == pEntityIgnore || pEntity->m_takedamage == DAMAGE_NO)
         {
@@ -428,7 +471,7 @@ void CMomentumGameRules::RadiusDamage(const CTakeDamageInfo &info, const Vector 
 
     if (pAttacker)
     {
-        CBaseEntity *pInflictor = info.GetInflictor();
+        CBaseEntity *pInflictor = info.GetInflictor(); //^^^^^^^^ moved up top
 
         if (FClassnameIs(pInflictor, "momentum_rocket"))
         {
@@ -438,7 +481,11 @@ void CMomentumGameRules::RadiusDamage(const CTakeDamageInfo &info, const Vector 
             }
             else if (g_pGameModeSystem->GameModeIs(GAMEMODE_DEFRAG))
             {
-                flRadius = 120.0f;
+                flRadius = 120.0f; //120.0
+            }
+            else if (g_pGameModeSystem->GameModeIs(GAMEMODE_QUAD)) 
+            {
+                flRadius = 134.0f; //TFC stuff can be removed from here
             }
         }
 
@@ -449,6 +496,24 @@ void CMomentumGameRules::RadiusDamage(const CTakeDamageInfo &info, const Vector 
                 flRadius = 280.0f;
             }
         }
+
+        if (g_pGameModeSystem->GameModeIs(GAMEMODE_QUAD))
+        {
+            if (FClassnameIs(pInflictor, "momentum_fraggrenade_quad"))
+            {
+                flRadius = 370.0f; //Not sure if this needs to stay here
+            }
+        }
+
+        if (g_pGameModeSystem->GameModeIs(GAMEMODE_PIPE))
+        {
+            if (FClassnameIs(pInflictor, "momentum_pipebomb"))
+            {
+                flRadius = 120.0f;//Not sure if this needs to stay here
+            }
+        }
+
+
 
         Vector nearestPoint;
         pAttacker->CollisionProp()->CalcNearestPoint(vecSrc, &nearestPoint);
@@ -467,7 +532,7 @@ void CMomentumGameRules::ApplyRadiusDamage(CBaseEntity *pEntity, const CTakeDama
 
     // Check that the explosion can 'see' this entity, trace through players.
     Vector vecSpot = pEntity->BodyTarget(vecSrc, false);
-    UTIL_TraceLine(vecSrc, vecSpot, MASK_RADIUS_DAMAGE, info.GetInflictor(), COLLISION_GROUP_PROJECTILE, &tr);
+    UTIL_TraceLine(vecSrc, vecSpot, MASK_RADIUS_DAMAGE, info.GetInflictor(), COLLISION_GROUP_PROJECTILE, &tr); //trace ignores MASK and the entity specified, here info.GetInflictor
     
     if (tr.fraction != 1.0 && tr.m_pEnt != pEntity)
     {
@@ -495,6 +560,8 @@ void CMomentumGameRules::ApplyRadiusDamage(CBaseEntity *pEntity, const CTakeDama
     if (flAdjustedDamage <= 0)
         return;
 
+
+    Warning("RJ StartSolid = %6.3d \n", tr.startsolid);
     // the explosion can 'see' this entity, so hurt them!
     if (tr.startsolid)
     {

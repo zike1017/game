@@ -12,6 +12,8 @@ namespace vgui
 class C_MomConcProjectile;
 class C_MomentumConcGrenade;
 
+
+
 class CHudConcTimer : public CHudElement, public vgui::EditablePanel
 {
     DECLARE_CLASS_SIMPLE(CHudConcTimer, EditablePanel);
@@ -38,6 +40,7 @@ class CHudConcEntPanel : public vgui::Panel
     ~CHudConcEntPanel();
 
     void Init(C_MomConcProjectile *pEntity);
+
     void OnThink() override;
     void OnTick() override;
 
@@ -48,6 +51,7 @@ class CHudConcEntPanel : public vgui::Panel
 
   private:
     C_MomConcProjectile *m_pGrenade;
+
     vgui::ContinuousProgressBar *m_pHudTimer;
     vgui::Label *m_pTimerLabel;
 

@@ -2260,6 +2260,7 @@ void CTriggerPush::Touch( CBaseEntity *pOther )
 #ifdef HL1_DLL
 			// Apply the z velocity as a force so it counteracts gravity properly
 			Vector vecImpulse( 0, 0, vecPush.z * 0.025 );//magic hack number
+            //Vector vecImpulse(vecPush.x * 0.0025, vecPush.y * 0.0025, vecPush.z * 2); // can't magic hack number your way into fixing conc sadge
 
 			pOther->ApplyAbsVelocityImpulse( vecImpulse );
 

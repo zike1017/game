@@ -63,8 +63,12 @@ void CMomConcProjectile::Spawn()
     SetNextClientThink(gpGlobals->curtime);
 #else
     SetModel(g_pWeaponDef->GetWeaponModel(WEAPON_CONCGRENADE, "world"));
-    SetSize(Vector(-4.051f, -3.714f, -4.333f), Vector(3.822f, 3.962f, 3.02f));
-    SetMoveType(MOVETYPE_FLYGRAVITY, MOVECOLLIDE_FLY_CUSTOM);
+    //SetSize(Vector(-4.051f, -3.714f, -4.333f), Vector(3.822f, 3.962f, 3.02f));
+    //SetSize(Vector(-1.01f, -1.01f, -1.01f), Vector(1.01f, 1.01f, 1.01f));
+    SetSize(Vector(-0.21f, -0.21f, -0.21f), Vector(0.21f, 0.21f, 0.21f));
+    SetMoveType(MOVETYPE_FLYGRAVITY, MOVECOLLIDE_FLY_CUSTOM); //(MoveType, MoveCollide) FLYGRAVITY is predefined, fly_custom is made up junk, all defined in const.h
+   
+    // The important thing ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
     // Rotate from the go
     SetLocalAngularVelocity(RandomAngle(-400, 400));
@@ -291,86 +295,83 @@ void CMomConcProjectile::AffectEntitiesInRadius()
     }
 }
 
-
 //-----------------------------------------------------------------------------
-// Purpose: This is messy and probably shouldn't be done
+// Purpose: Overrides MOVECOLLIDE_FLY_CUSTOM to give GoldSrc behavior, 
+// this should really be it's own movecollide flag instead of an override
 //-----------------------------------------------------------------------------
-void CMomConcProjectile::ResolveFlyCollisionCustom(trace_t &trace, Vector &vecVelocity)
-{
-    // Assume all surfaces have the same elasticity
-    float flSurfaceElasticity = 1.0;
+void CMomConcProjectile::ResolveFlyCollisionCustom(trace_t &trace, Vector &vecVelocity) //this is fed the Vector "move" calculated in PhysicsAddGravityMove
+{   
+    float backoff = 2.0f - GetElasticity(); // Elasticity corresponds to "friction" in HL1, Friction = 0.8 for HL1 frag grenade
 
-    // Don't bounce off of players with perfect elasticity
-    if (trace.m_pEnt && trace.m_pEnt->IsPlayer())
-    {
-        flSurfaceElasticity = 0.3f;
-    }
+    Vector vecAbsVelocity = vec3_origin;
 
-    // if its breakable glass and we kill it, don't bounce.
-    // give some damage to the glass, and if it breaks, pass
-    // through it.
-    bool breakthrough = false;
+    PhysicsClipVelocity(GetAbsVelocity(), trace.plane.normal, vecAbsVelocity, backoff); //Identical logic to HL1 and ReHLDS, but xash uses a stop_epsilon = 1 instead of 0.1
+    SetAbsVelocity(vecAbsVelocity);
 
-    if (trace.m_pEnt && FClassnameIs(trace.m_pEnt, "func_breakable"))
-        breakthrough = true;
+    //Warning("vecVelocity = %6.3f %6.3f %6.3f\n", vecVelocity.x, vecVelocity.y, vecVelocity.z);
+    Warning("AbsVelocity = %6.3f %6.3f %6.3f\n\n", vecAbsVelocity.x, vecAbsVelocity.y, vecAbsVelocity.z);
 
-    if (trace.m_pEnt && FClassnameIs(trace.m_pEnt, "func_breakable_surf"))
-        breakthrough = true;
-
-    if (breakthrough)
-    {
-        CTakeDamageInfo info(this, GetOwnerEntity(), 10, DMG_CLUB);
-        trace.m_pEnt->DispatchTraceAttack(info, GetAbsVelocity(), &trace);
-
-        ApplyMultiDamage();
-
-        if (trace.m_pEnt->m_iHealth <= 0)
-        {
-            // slow our flight a little bit
-            Vector vel = GetAbsVelocity();
-
-            vel *= 0.4f;
-
-            SetAbsVelocity(vel);
-            return;
-        }
-    }
-
-    float backoff = 1.0f + GetElasticity();
-
-    Vector vecAbsVelocity;
-
-    PhysicsClipVelocity(GetAbsVelocity(), trace.plane.normal, vecAbsVelocity, backoff);
-
-    if (trace.plane.normal.z > 0.7f)
-    {
-        vecAbsVelocity *= 1.0f - GetFriction();
-    }
-
-    // Get the total velocity (player + conveyors, etc.)
-    VectorAdd(vecAbsVelocity, GetBaseVelocity(), vecVelocity);
+    //VectorAdd(vecAbsVelocity, GetBaseVelocity(), vecVelocity); //This probably doesn't belong here now NEWLY COMMENTED OUT
 
     // stop if on ground
     if (trace.plane.normal[2] > 0.7f)
     {
-        float speed = DotProduct(vecVelocity, vecVelocity);
+        float speed;
 
-        if (speed < (30 * 30))
+        VectorAdd(vecAbsVelocity, GetBaseVelocity(), vecVelocity); //VectorAdd( ent->v.velocity, ent->v.basevelocity, move );
+
+        //vecVelocity is the Move vector from the PhysicsToss function
+        speed = DotProduct(vecVelocity, vecVelocity); // this gives huge numbers, need to be moving at like 10 u/s to satisfy below if condition
+
+        //Warning("vecVelocity(move) = %6.3f, %6.3f, %6.3f\n", vecVelocity.x, vecVelocity.y, vecVelocity.z);
+        //if (vecVelocity.z < (GetActualGravity(this) * gpGlobals->frametime)) //Using move here but maybe this is supposed to be vecAbsVelocity instead? 
+        //if (abs(vecAbsVelocity.z) < GetVerticalSpeedThreshold()) //Need absolute value here
+        if (vecAbsVelocity.z < GetVerticalSpeedThreshold())
         {
+            vecAbsVelocity.z = 0.0f;
+            SetAbsVelocity(vecAbsVelocity);
+            AddFlag(FL_ONGROUND); //Do we want to actually set this or just use a bool, this should only affect friction speedloss?
             SetGroundEntity(trace.m_pEnt);
-            SetAbsVelocity(vec3_origin);
+
+        }
+
+
+
+        Warning("Speed = %6.3f\n", speed);
+        if (speed < (30 * 30)) //&& !(GetFlags() & FL_BASEVELOCITY))
+        {
+            AddFlag(FL_ONGROUND);
+            SetGroundEntity(trace.m_pEnt);
+            SetAbsVelocity(vec3_origin); //Final check to stop concs slowly rolling on ground and never stopping, not responsible for being stuck in a push_trigger 
             SetLocalAngularVelocity(vec3_angle);
         }
         else
         {
-            SetAbsVelocity(vecVelocity);
+           // VectorScale(pmove->velocity, (1.0 - trace.fraction) * pmove->frametime * 0.9, move);
+            //trace = PM_PushEntity(move);
+            float flScaleThing = (1.0f - trace.fraction) * gpGlobals->frametime * 0.9;
+
+            VectorScale(GetAbsVelocity(), flScaleThing , vecVelocity);
+            //Warning("Scaled vecVelocity(move) = %6.3f, %6.3f, %6.3f\n", vecVelocity.x, vecVelocity.y, vecVelocity.z);
+            VectorMA(vecVelocity, flScaleThing, GetBaseVelocity(), vecVelocity);
+            //Warning("VectorMA vecVelocity(move) = %6.3f, %6.3f, %6.3f\n", vecVelocity.x, vecVelocity.y, vecVelocity.z);
+
+           
+            PhysicsPushEntity(vecVelocity, &trace); //HL1 does this but feels sus here
+            //if (GetFlags() & FL_ONGROUND)
+            //{
+            //    vecAbsVelocity *= GetFriction(); //TFC calls friction when we get through SV_PushEntity=>SV_Impact
+            //}
+
+            //SetAbsVelocity(vecAbsVelocity);
         }
     }
-    else
+    if (GetFlags() & FL_ONGROUND)
     {
-        SetAbsVelocity(vecVelocity);
+        vecAbsVelocity *= GetFriction(); // TFC calls friction when we get through SV_PushEntity=>SV_Impact
     }
 
+    SetAbsVelocity(vecAbsVelocity);
     BounceSound();
 }
 
